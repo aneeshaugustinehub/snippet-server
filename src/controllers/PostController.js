@@ -12,6 +12,7 @@ export async function getAllPosts(_, res) {
     const posts = await Posts.find().sort({ createdAt: -1 });
     if (!posts) {
       res.status(404).json({ message: "Posts not available" });
+      return;
     }
     res.status(200).json({ posts });
   } catch (error) {
@@ -20,6 +21,21 @@ export async function getAllPosts(_, res) {
   }
 }
 export async function getPost(req, res) {
+  try {
+    const id = req.params.id;
+    const posts = await Posts.findById(id);
+    console.log(res);
+    if (!posts) {
+      return res.status(404).json({ message: "Posts not available" });
+    }
+    return res.status(200).json({ posts });
+  } catch (error) {
+    console.error("error in getPost", error);
+    return res.status(500).json({ message: "internal server error" });
+  }
+}
+
+export async function searchPost(req, res) {
   try {
     const id = req.params.id;
     const posts = await Posts.findById(id);
@@ -96,11 +112,11 @@ export async function createPost(req, res) {
 
 export async function createPostReplay(req, res) {
   const postedBy = req.user._id;
-  const postUser = post.postedBy;
   const { replayText, replayImage } = req.body;
   // console.log("createPostReplay");
   try {
     const post = await Posts.findById(req.params.id);
+    const postUser = post.postedBy;
     // console.log(postedBy, replayText, replayImage);
     let imageUrl = "";
     if (!postedBy) {
