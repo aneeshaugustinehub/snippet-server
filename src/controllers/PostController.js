@@ -24,7 +24,7 @@ export async function getPost(req, res) {
   try {
     const id = req.params.id;
     const posts = await Posts.findById(id);
-    console.log(res);
+    // console.log(res);
     if (!posts) {
       return res.status(404).json({ message: "Posts not available" });
     }
@@ -39,7 +39,7 @@ export async function searchPost(req, res) {
   try {
     const id = req.params.id;
     const posts = await Posts.findById(id);
-    console.log(res);
+    // console.log(res);
     if (!posts) {
       return res.status(404).json({ message: "Posts not available" });
     }

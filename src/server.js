@@ -23,7 +23,8 @@ const PORT = process.env.PORT || 3000;
 // ── Middleware ──────────────────────────────────────
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: ['http://localhost:5173', 'http://10.179.226.129:5173'],
+    // origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true, // required for httpOnly refresh-token cookie
   }),
 );

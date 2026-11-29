@@ -3,20 +3,21 @@ import validateLogin from "../middlewares/validateLogin.js";
 import verifyToken from "../middlewares/verifyToken.js";
 import {
   getMe,
+  getUser,
+  searchUser,
   createUser,
   updateUser,
   deleteUser,
   getUserById,
   bookmarkPosts,
   followUnFollowUser,
-  getUser,
   getAllUsers,
   loginUser,
 } from "../controllers/userController.js";
 import upload from "../middlewares/upload.js";
 
 const router = express.Router();
-router.get("/search", getUser);
+router.get("/search", searchUser);
 router.get("/getMe", verifyToken, getMe);
 router.post("/register", createUser);
 router.post("/login", validateLogin, loginUser);

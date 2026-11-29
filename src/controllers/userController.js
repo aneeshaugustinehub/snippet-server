@@ -23,8 +23,6 @@ export const getMe = (req, res) => {
       website: u.website,
       dob: u.dob,
       email: u.email,
-      noPosts: u.noPosts,
-      noFollowers: u.noFollowers,
       noFollowing: u.noFollowing,
       followers: u.followers,
       following: u.following,
@@ -37,6 +35,41 @@ export const getMe = (req, res) => {
   });
 };
 
+export async function searchUser(req, res) {
+  try {
+    const { q } = req.query;
+    console.log("searchUser", q);
+    if (!q) {
+      return res.status(400).json({ message: "query is required" });
+    }
+    const users = await User.find({
+      $or: [
+        { userId: { $regex: q, $options: "i" } },
+        { name: { $regex: q, $options: "i" } },
+      ],
+    }).select(PUBLIC_FIELDS);
+    res.status(200).json(users);
+  } catch (error) {
+    console.error("error in searchUser", error);
+    res.status(500).json({ message: "internal server error" });
+  }
+}
+export async function getUserByUserId(req, res) {
+  try {
+    const id = req.params.id;
+    const user = await User.findOne({ userId: id }).select(PUBLIC_FIELDS);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: `User with ID '' not found.`,
+      });
+    }
+    res.status(200).json(user);
+  } catch (error) {
+    console.error("error in getUser", error);
+    res.status(500).json({ message: "internal server error" });
+  }
+}
 export async function getUser(req, res) {
   try {
     const id = req.params.id;
@@ -80,7 +113,7 @@ export async function getUserById(req, res) {
 }
 export async function getAllUsers(_, res) {
   try {
-    const user = await User.find().select(PUBLIC_FIELDS);;
+    const user = await User.find().select(PUBLIC_FIELDS);
     if (!user) {
       return res
         .status(404)
@@ -245,7 +278,7 @@ export async function deleteUser(req, res) {
         .status(403)
         .json({ message: "You can only delete your own account" });
     }
-    const DeleteUser = await User.findByIdAndDelete(req.user._id);
+    const DeleteUser = await User.findByIdAndDelete(req.params.id);
     if (!DeleteUser) return res.status(404).json({ message: "user not found" });
 
     if (DeleteUser.profilePic) {
