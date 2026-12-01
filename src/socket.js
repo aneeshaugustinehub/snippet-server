@@ -5,8 +5,12 @@ let io;
 const online = new Map(); // userId -> socketId
 
 export function initSocket(httpServer) {
+  const allowedOrigins = process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(",")
+    : ["http://localhost:5173", "http://10.179.226.129:5173"];
+
   io = new Server(httpServer, {
-    cors: { origin: "http://localhost:5173", credentials: true },
+    cors: { origin: allowedOrigins, credentials: true },
   });
 
   io.use((socket, next) => {

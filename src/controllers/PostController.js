@@ -1,11 +1,8 @@
-import { log } from "console";
 import Posts from "../models/Posts.js";
 import Users from "../models/User.js";
 import Notification from "../models/notification.model.js";
 import fs from "node:fs/promises";
 import path from "path";
-import { fileURLToPath } from "url";
-import { error } from "node:console";
 
 export async function getAllPosts(_, res) {
   try {
@@ -37,15 +34,17 @@ export async function getPost(req, res) {
 
 export async function searchPost(req, res) {
   try {
-    const id = req.params.id;
-    const posts = await Posts.findById(id);
-    // console.log(res);
-    if (!posts) {
-      return res.status(404).json({ message: "Posts not available" });
+    const q = req.query.q?.trim();
+    if (!q) {
+      return res.status(400).json({ message: "query is required" });
     }
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const posts = await Posts.find({
+      description: { $regex: escaped, $options: "i" },
+    }).sort({ createdAt: -1 });
     return res.status(200).json({ posts });
   } catch (error) {
-    console.error("error in getPost", error);
+    console.error("error in searchPost", error);
     return res.status(500).json({ message: "internal server error" });
   }
 }
@@ -116,6 +115,9 @@ export async function createPostReplay(req, res) {
   // console.log("createPostReplay");
   try {
     const post = await Posts.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
     const postUser = post.postedBy;
     // console.log(postedBy, replayText, replayImage);
     let imageUrl = "";
@@ -138,7 +140,7 @@ export async function createPostReplay(req, res) {
     });
     // console.log(newPost);
     await newPost.save();
-    if (req.params.id.toString() !== req.user._id.toString()) {
+    if (postUser.toString() !== req.user._id.toString()) {
       await Notification.create({
         from: req.user._id,
         to: postUser,
@@ -179,7 +181,7 @@ export async function likeUnlikePost(req, res) {
     }
 
     const updated = await Posts.findById(postId).select("likedBy");
-    if (post.postedBy.toString() !== req.user._id.toString()) {
+    if (!isLiked && post.postedBy.toString() !== req.user._id.toString()) {
       await Notification.create({
         from: req.user._id,
         to: post.postedBy,
@@ -195,30 +197,35 @@ export async function likeUnlikePost(req, res) {
 }
 
 export async function updatePost(req, res) {
-  console.log("updatePost");
   try {
-    const postId = req.params.id;
-    const postedBy = req.user._id;
-    if (postedBy.toString() !== postId.toString()) {
+    const postId = req.params.id || req.body.postId;
+    const post = await Posts.findById(postId);
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+    if (post.postedBy.toString() !== req.user._id.toString()) {
       return res
         .status(403)
         .json({ message: "You can only update your own post" });
     }
-    const { Description, imagePath } = req.body;
-    if (!Description && !imagePath) {
+    const { Description, description, imagePath } = req.body;
+    const nextDescription = description ?? Description;
+    const nextImagePath = req.file ? req.file.filename : imagePath;
+    if (!nextDescription && !nextImagePath) {
       return res
         .status(400)
         .json({ message: "Post description or image is required." });
     }
-    const updatePost = await Posts.findByIdAndUpdate(
+    const updateFields = {};
+    if (nextDescription !== undefined) updateFields.description = nextDescription;
+    if (nextImagePath !== undefined) updateFields.imagePath = nextImagePath;
+
+    const updatedPost = await Posts.findByIdAndUpdate(
       postId,
-      { postedBy, Description, imagePath },
+      { $set: updateFields },
       { new: true },
     );
-    if (!updatePost) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-    res.status(200).json(updatePost);
+    res.status(200).json(updatedPost);
   } catch (error) {
     console.error("error in updatePost", error);
     res.status(500).json({ message: "internal server error" });

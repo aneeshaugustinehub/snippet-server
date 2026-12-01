@@ -37,15 +37,15 @@ export const getMe = (req, res) => {
 
 export async function searchUser(req, res) {
   try {
-    const { q } = req.query;
-    console.log("searchUser", q);
+    const q = req.query.q?.trim();
     if (!q) {
       return res.status(400).json({ message: "query is required" });
     }
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const users = await User.find({
       $or: [
-        { userId: { $regex: q, $options: "i" } },
-        { name: { $regex: q, $options: "i" } },
+        { userId: { $regex: escaped, $options: "i" } },
+        { name: { $regex: escaped, $options: "i" } },
       ],
     }).select(PUBLIC_FIELDS);
     res.status(200).json(users);
@@ -205,9 +205,10 @@ export async function updateUser(req, res) {
     //     .status(403)
     //     .json({ message: "You can only edit your own profile" });
     // }
-    const { userId, name, email, bio, location, website, age } = req.body;
+    const { userId, name, email, bio, location, website, dob, age } = req.body;
     const profileImageUrl = req.files?.profilePic?.[0]?.filename;
     const bannerImageUrl = req.files?.bannerPic?.[0]?.filename;
+    const nextDob = dob ?? age;
 
     // if (!req.files) {
     //   return res.status(400).json({ message: "No file uploaded" });
@@ -219,16 +220,15 @@ export async function updateUser(req, res) {
       bio,
       location,
       website,
-      dob: age,
+      ...(nextDob && { dob: nextDob }),
       ...(profileImageUrl && { profilePic: profileImageUrl }),
       ...(bannerImageUrl && { bannerPic: bannerImageUrl }),
     };
-    console.log(updateFields.bannerPic, updateFields.profilePic);
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    if (updateFields.bannerPic) {
+    if (updateFields.bannerPic && user.bannerPic) {
       const filename = path.basename(user.bannerPic);
       const filePath = path.join(uploadsDir, filename);
 
@@ -239,7 +239,7 @@ export async function updateUser(req, res) {
         console.error("Could not delete image file:", unlinkErr.message);
       }
     }
-    if (updateFields.profilePic) {
+    if (updateFields.profilePic && user.profilePic) {
       const filename = path.basename(user.profilePic);
       const filePath = path.join(uploadsDir, filename);
 
@@ -340,9 +340,7 @@ export async function followUnFollowUser(req, res) {
       isFollowers ? { $pull: update2 } : { $addToSet: update2 },
       { returnDocument: "after" },
     ).select("followers");
-    if (Id.toString() !== myId.toString()) {
-      console.log("sent noti");
-
+    if (!isFollowing && Id.toString() !== myId.toString()) {
       await Notification.create({
         from: myId,
         to: Id,

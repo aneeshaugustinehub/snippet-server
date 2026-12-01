@@ -18,17 +18,30 @@ export const getNotifications = async (req, res) => {
 };
 
 export const deleteNotifications = async (req, res) => {
-  await Notification.deleteMany({ to: req.user._id });
-  res.json({ message: "Notifications deleted" });
+  try {
+    await Notification.deleteMany({ to: req.user._id });
+    res.json({ message: "Notifications deleted" });
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+  }
 };
+
 export const markAllRead = async (req, res) => {
-  await Notification.updateMany({ to: req.user._id, read: false }, { read: true });
-  res.json({ message: "ok" });
+  try {
+    await Notification.updateMany({ to: req.user._id, read: false }, { read: true });
+    res.json({ message: "ok" });
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+  }
 };
 
 export const markRead = async (req, res) => {
-  await Notification.updateOne({ _id: req.params.id, to: req.user._id }, { read: true });
-  res.json({ message: "ok" });
+  try {
+    await Notification.updateOne({ _id: req.params.id, to: req.user._id }, { read: true });
+    res.json({ message: "ok" });
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+  }
 };
 
 // router.patch("/read-all", protectRoute, markAllRead);
