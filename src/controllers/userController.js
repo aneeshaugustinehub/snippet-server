@@ -7,7 +7,7 @@ import path from "path";
 import fs from "node:fs/promises";
 
 export const PUBLIC_FIELDS =
-  "userId name bio website location dob profilePic bannerPic noPosts noFollowers followers noFollowing following createdAt";
+  "userId name bio website location dob profilePic bannerPic noFollowers followers noFollowing following createdAt";
 export const getMe = (req, res) => {
   const u = req.user; // set by verifyToken
 
