@@ -16,7 +16,7 @@ const post = new Schema(
     description: { type: String, required: false, maxlength: 280 },
     imagePath: { type: String, trim: true },
     likedBy: [{ type: Schema.Types.ObjectId, ref: "User" }],
-    rePostCount: { type: Number, default: 0 },
+    rePosts: [{ type: Schema.Types.ObjectId, ref: "User" }],
   },
   {
     timestamps: true,

@@ -10,6 +10,7 @@ import {
   getPostReplay,
   updatePost,
   likeUnlikePost,
+  Repost,
   getPostByUser,
 } from "../controllers/PostController.js";
 import upload from "../middlewares/upload.js";
@@ -18,6 +19,7 @@ const router = express.Router();
 
 router.post("/", verifyToken, upload.single("PostImage"), createPost);
 router.post("/like/:id", verifyToken, likeUnlikePost);
+router.post("/repost/:id", verifyToken, Repost);
 router.put("/:id", verifyToken, upload.single("PostImage"), updatePost);
 router.post("/replay/:id", verifyToken, upload.single("PostImage"), createPostReplay);
 router.get("/search", searchPost);

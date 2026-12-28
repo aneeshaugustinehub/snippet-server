@@ -195,6 +195,47 @@ export async function likeUnlikePost(req, res) {
     res.status(500).json({ message: "internal server error" });
   }
 }
+export async function Repost(req, res) {
+  console.log("repost");
+  try {
+    const postId = req.params.id;
+    const userId = req.user._id;
+
+    const post = await Posts.findById(postId);
+    console.log("post", post);
+
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+    const isLiked = post.rePosts.includes(userId);
+    console.log("isLiked", isLiked);
+    if (isLiked) {
+      await Promise.all([
+        Posts.updateOne({ _id: postId }, { $pull: { rePosts: userId } }),
+        Users.updateOne({ _id: userId }, { $pull: { likedPosts: postId } }),
+      ]);
+    } else {
+      await Promise.all([
+        Posts.updateOne({ _id: postId }, { $addToSet: { rePosts: userId } }),
+        Users.updateOne({ _id: userId }, { $addToSet: { likedPosts: postId } }),
+      ]);
+    }
+
+    const updated = await Posts.findById(postId).select("rePosts");
+    if (!isLiked && post.postedBy.toString() !== req.user._id.toString()) {
+      await Notification.create({
+        from: req.user._id,
+        to: post.postedBy,
+        type: "like",
+        post: postId,
+      });
+    }
+    res.status(200).json(updated.rePosts); // return the new likes array
+  } catch (error) {
+    console.error("error in likeUnlikePost", error);
+    res.status(500).json({ message: "internal server error" });
+  }
+}
 
 export async function updatePost(req, res) {
   try {
