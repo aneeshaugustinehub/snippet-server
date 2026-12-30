@@ -212,12 +212,12 @@ export async function Repost(req, res) {
     if (isLiked) {
       await Promise.all([
         Posts.updateOne({ _id: postId }, { $pull: { rePosts: userId } }),
-        Users.updateOne({ _id: userId }, { $pull: { likedPosts: postId } }),
+        Users.updateOne({ _id: userId }, { $pull: { rePosts: postId } }),
       ]);
     } else {
       await Promise.all([
         Posts.updateOne({ _id: postId }, { $addToSet: { rePosts: userId } }),
-        Users.updateOne({ _id: userId }, { $addToSet: { likedPosts: postId } }),
+        Users.updateOne({ _id: userId }, { $addToSet: { rePosts: postId } }),
       ]);
     }
 
@@ -226,7 +226,7 @@ export async function Repost(req, res) {
       await Notification.create({
         from: req.user._id,
         to: post.postedBy,
-        type: "like",
+        type: "repost",
         post: postId,
       });
     }
@@ -258,7 +258,8 @@ export async function updatePost(req, res) {
         .json({ message: "Post description or image is required." });
     }
     const updateFields = {};
-    if (nextDescription !== undefined) updateFields.description = nextDescription;
+    if (nextDescription !== undefined)
+      updateFields.description = nextDescription;
     if (nextImagePath !== undefined) updateFields.imagePath = nextImagePath;
 
     const updatedPost = await Posts.findByIdAndUpdate(
