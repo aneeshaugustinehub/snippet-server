@@ -291,6 +291,23 @@ export async function deletePost(req, res) {
 
     if (!DeletePost) return res.status(404).json({ message: "Post not found" });
 
+    await Users.updateMany(
+      {
+        $or: [
+          { rePosts: DeletePost._id },
+          { likedPosts: DeletePost._id },
+          { bookmarks: DeletePost._id },
+        ],
+      },
+      {
+        $pull: {
+          rePosts: DeletePost._id,
+          likedPosts: DeletePost._id,
+          bookmarks: DeletePost._id,
+        },
+      },
+    );
+
     if (DeletePost.imagePath) {
       const filename = path.basename(DeletePost.imagePath);
       const filePath = path.join(uploadsDir, filename);
