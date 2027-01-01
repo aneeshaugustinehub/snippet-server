@@ -21,11 +21,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // ── Middleware ──────────────────────────────────────
+const allowedOrigins = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(",")
+  : ["http://localhost:5173", "http://10.179.226.129:5173"];
+  
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'http://192.168.1.6:8080'],
-    // origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true, // required for httpOnly refresh-token cookie
+    origin: allowedOrigins,
+    credentials: true,
   }),
 );
 app.use(express.json());
