@@ -4,6 +4,24 @@ import Notification from "../models/notification.model.js";
 import fs from "node:fs/promises";
 import path from "path";
 
+async function attachCommentCounts(posts) {
+  const isArray = Array.isArray(posts);
+  const list = isArray ? posts : [posts];
+  if (list.length === 0) return posts;
+
+  const ids = list.map((p) => p._id.toString());
+  const counts = await Posts.aggregate([
+    { $match: { replayId: { $in: ids } } },
+    { $group: { _id: "$replayId", count: { $sum: 1 } } },
+  ]);
+  const countMap = new Map(counts.map((c) => [c._id, c.count]));
+  const enriched = list.map((p) => ({
+    ...p.toObject(),
+    commentCount: countMap.get(p._id.toString()) ?? 0,
+  }));
+  return isArray ? enriched : enriched[0];
+}
+
 export async function getAllPosts(_, res) {
   try {
     const posts = await Posts.find().sort({ createdAt: -1 });
@@ -11,7 +29,8 @@ export async function getAllPosts(_, res) {
       res.status(404).json({ message: "Posts not available" });
       return;
     }
-    res.status(200).json({ posts });
+    const enrichedPosts = await attachCommentCounts(posts);
+    res.status(200).json({ posts: enrichedPosts });
   } catch (error) {
     console.error("error in getAllPosts", error);
     res.status(500).json({ message: "internal server error" });
@@ -25,7 +44,8 @@ export async function getPost(req, res) {
     if (!posts) {
       return res.status(404).json({ message: "Posts not available" });
     }
-    return res.status(200).json({ posts });
+    const enrichedPost = await attachCommentCounts(posts);
+    return res.status(200).json({ posts: enrichedPost });
   } catch (error) {
     console.error("error in getPost", error);
     return res.status(500).json({ message: "internal server error" });
@@ -42,7 +62,8 @@ export async function searchPost(req, res) {
     const posts = await Posts.find({
       description: { $regex: escaped, $options: "i" },
     }).sort({ createdAt: -1 });
-    return res.status(200).json({ posts });
+    const enrichedPosts = await attachCommentCounts(posts);
+    return res.status(200).json({ posts: enrichedPosts });
   } catch (error) {
     console.error("error in searchPost", error);
     return res.status(500).json({ message: "internal server error" });
@@ -56,7 +77,8 @@ export async function getPostByUser(req, res) {
     if (posts.length === 0) {
       return res.status(200).json({ message: "Posts not available" });
     }
-    return res.status(200).json({ posts });
+    const enrichedPosts = await attachCommentCounts(posts);
+    return res.status(200).json({ posts: enrichedPosts });
   } catch (error) {
     console.error("error in getPost", error);
     return res.status(500).json({ message: "internal server error" });
@@ -71,7 +93,8 @@ export async function getPostReplay(req, res) {
     if (!posts) {
       return res.status(404).json({ message: "Posts not available" });
     }
-    return res.status(200).json({ posts });
+    const enrichedPosts = await attachCommentCounts(posts);
+    return res.status(200).json({ posts: enrichedPosts });
   } catch (error) {
     console.error("error in getPost", error);
     return res.status(500).json({ message: "internal server error" });
